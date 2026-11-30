@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>Neon Pipe Flow</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Local cyber-industrial water storage factory backdrop -->
+    <div class="factory-backdrop" aria-hidden="true"></div>
+    <canvas id="ambientCanvas" class="ambient-canvas" aria-hidden="true"></canvas>
+    <div class="factory-dimmer" aria-hidden="true"></div>
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <!-- TITLE SCREEN -->
+    <section id="screen-title" class="screen screen-title active" aria-label="Title Screen">
+      <div class="title-hero">
+        <div class="cyber-badge">SECTOR 01 // ENERGY GRID</div>
+        <h1 class="neon-title">
+          <span class="title-cyan">NEON</span>
+          <span class="title-magenta">PIPE</span>
+          <span class="title-cyan">FLOW</span>
+        </h1>
+        <p class="subtitle">Rotate cybernetic conduits to route pressurized plasma from reactor source to core outlet.</p>
+      </div>
+
+      <div class="title-preview-card">
+        <canvas id="previewCanvas" width="320" height="180"></canvas>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-play" class="btn btn-primary btn-xl" type="button">
+          <span class="btn-glow"></span>
+          <span>PLAY LEVEL <span id="lbl-continue-lvl">01</span></span>
+        </button>
+        <button id="btn-open-levels" class="btn btn-secondary btn-lg" type="button">
+          LEVEL SELECT (30)
+        </button>
+        <button id="btn-title-mute" class="btn btn-ghost" type="button">
+          SOUND: ON
+        </button>
+      </div>
+    </section>
+
+    <!-- LEVEL SELECT SCREEN -->
+    <section id="screen-levels" class="screen screen-levels" aria-label="Level Select">
+      <header class="top-bar">
+        <button id="btn-levels-back" class="btn btn-icon" type="button" aria-label="Back">←</button>
+        <div class="top-bar-title">SELECT SECTOR</div>
+        <div class="progress-pill"><span id="lbl-cleared-count">0</span>/30</div>
+      </header>
+
+      <div class="levels-scroll">
+        <div id="levels-grid" class="levels-grid"></div>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY SCREEN -->
+    <section id="screen-game" class="screen screen-game" aria-label="Gameplay">
+      <header class="hud-bar">
+        <button id="btn-hud-levels" class="btn btn-icon" type="button" title="Level Select">☰</button>
+        <div class="hud-stat">
+          <span class="hud-label">LEVEL</span>
+          <span id="hud-level" class="hud-value cyan">01/30</span>
+        </div>
+        <div class="hud-stat hud-timer-box" id="hud-timer-box">
+          <span class="hud-label">TIME</span>
+          <span id="hud-timer" class="hud-value">01:00</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">MOVES</span>
+          <span id="hud-moves" class="hud-value magenta">0</span>
+        </div>
+        <button id="btn-hud-mute" class="btn btn-icon" type="button" title="Toggle Sound">🔊</button>
+      </header>
+
+      <div class="sector-telemetry">
+        <div class="telemetry-top">
+          <span id="hud-sector-name" class="sector-chip">4×4 CIRCUIT</span>
+          <div class="star-par-pill" id="hud-star-par" title="3-Star Target">
+            <span id="hud-stars-preview" class="stars-preview">★★★</span>
+            <span id="hud-star-target" class="star-target-text">≤12 MOVES</span>
+          </div>
+          <span id="hud-flow-status" class="flow-badge">CHARGE 0%</span>
+        </div>
+        <div class="energy-charge-wrap">
+          <span class="energy-charge-label">ENERGY CHARGE</span>
+          <div class="energy-charge-track">
+            <div id="energy-charge-fill" class="energy-charge-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <main class="board-stage">
+        <div class="board-frame">
+          <canvas id="boardCanvas"></canvas>
+        </div>
+      </main>
+
+      <footer class="action-bar">
+        <button id="btn-restart" class="btn btn-secondary" type="button">
+          ↻ Restart
+        </button>
+        <button id="btn-hint-ad" class="btn btn-reward-hint" type="button">
+          <span class="ad-tag">AD</span>
+          <span>Get Hint (Ad)</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- LEVEL COMPLETE MODAL -->
+    <div id="modal-win" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div class="modal-card modal-win">
+        <div class="modal-eyebrow">CIRCUIT ENERGIZED</div>
+        <h2 id="win-title" class="modal-title cyan">SECTOR CLEARED</h2>
+        <div id="win-stars" class="stars-row" aria-label="Stars earned">★★★</div>
+        <div class="win-stats">
+          <div class="win-stat"><span>MOVES</span><strong id="win-moves">0</strong></div>
+          <div class="win-stat"><span>TIME LEFT</span><strong id="win-time">00:00</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-next-level" class="btn btn-primary btn-lg" type="button">NEXT LEVEL →</button>
+          <div class="modal-sub-actions">
+            <button id="btn-win-replay" class="btn btn-secondary" type="button">Replay</button>
+            <button id="btn-win-levels" class="btn btn-secondary" type="button">Levels</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OUT OF TIME MODAL -->
+    <div id="modal-timeout" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="timeout-title">
+      <div class="modal-card modal-timeout">
+        <div class="modal-eyebrow danger">REACTOR OVERLOAD</div>
+        <h2 id="timeout-title" class="modal-title magenta">TIME'S UP!</h2>
+        <p class="modal-desc">Power grid collapsed before the circuit was sealed. Boost the reactor to keep going!</p>
+        <div class="modal-actions">
+          <button id="btn-extra-time-ad" class="btn btn-reward-time btn-lg" type="button">
+            <span class="ad-tag">AD</span>
+            <span>+30s Extra Time (Ad)</span>
+          </button>
+          <div class="modal-sub-actions">
+            <button id="btn-timeout-retry" class="btn btn-secondary" type="button">Retry Level</button>
+            <button id="btn-timeout-levels" class="btn btn-secondary" type="button">Levels</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REWARDED AD SIMULATION OVERLAY -->
+    <div id="modal-ad" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ad-title">
+      <div class="modal-card modal-ad">
+        <div class="ad-header">
+          <span class="ad-pill">REWARDED AD</span>
+          <span id="ad-countdown" class="ad-timer">3s</span>
+        </div>
+        <h3 id="ad-title" class="ad-title">CYBERCORP ENERGY BOOST</h3>
+        <div class="ad-visual">
+          <div class="ad-pulse-ring"></div>
+          <div id="ad-reward-preview" class="ad-reward-label">UNLOCKING REWARD...</div>
+        </div>
+        <div class="ad-progress-track">
+          <div id="ad-progress-fill" class="ad-progress-fill"></div>
+        </div>
+        <button id="btn-ad-claim" class="btn btn-primary btn-lg" type="button" disabled>
+          CLAIM REWARD
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
