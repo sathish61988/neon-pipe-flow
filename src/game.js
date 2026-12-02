@@ -9,6 +9,55 @@ import {
 
 const STORAGE_KEY = 'neon_pipe_flow_save_v1';
 const TOTAL_LEVELS = 30;
+const TELEGRAM_SHARE_URL =
+  'https://t.me/share/url?url=' +
+  encodeURIComponent('https://t.me/TapZoneArcadeBot/neonpipe') +
+  '&text=' +
+  encodeURIComponent('Play Neon Pipe Flow! Connect the cybernetic plasma conduits across 30 levels.');
+
+function initTelegramWebApp() {
+  try {
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready?.();
+      tg.expand?.();
+    }
+  } catch {}
+}
+
+let monetagInAppInitialized = false;
+function initMonetagInApp() {
+  if (monetagInAppInitialized) return;
+  try {
+    if (typeof window.show_12401858 === 'function') {
+      monetagInAppInitialized = true;
+      Promise.resolve(
+        window.show_12401858({
+          type: 'inApp',
+          inAppSettings: {
+            frequency: 2,
+            capping: 0.1,
+            interval: 30,
+            timeout: 5,
+            everyPage: false,
+          },
+        })
+      ).catch(() => {});
+    }
+  } catch {}
+}
+
+function openShareUrl() {
+  sound.playClick();
+  try {
+    const tg = window.Telegram?.WebApp;
+    if (tg && typeof tg.openTelegramLink === 'function') {
+      tg.openTelegramLink(TELEGRAM_SHARE_URL);
+      return;
+    }
+  } catch {}
+  window.open(TELEGRAM_SHARE_URL, '_blank', 'noopener,noreferrer');
+}
 
 function loadSave() {
   try {
@@ -61,6 +110,7 @@ const el = {
   lblContinueLvl: document.getElementById('lbl-continue-lvl'),
   btnPlay: document.getElementById('btn-play'),
   btnOpenLevels: document.getElementById('btn-open-levels'),
+  btnShare: document.getElementById('btn-share'),
   btnTitleMute: document.getElementById('btn-title-mute'),
   btnLevelsBack: document.getElementById('btn-levels-back'),
   lblClearedCount: document.getElementById('lbl-cleared-count'),
@@ -308,9 +358,40 @@ function triggerTimeOut() {
   el.modalTimeout.classList.remove('hidden');
 }
 
-// Simulated Rewarded Ad Flow
+// Rewarded Ad Flow (Monetag Zone 12401858 with pop fallback + local simulation fallback)
 function runRewardedAd(rewardLabel, onReward) {
   state.paused = true;
+
+  if (typeof window.show_12401858 === 'function') {
+    const finishReward = () => {
+      state.paused = false;
+      sound.playAdReward();
+      onReward();
+    };
+    const restoreAfterFail = () => {
+      if (!state.timedOut && !state.won) {
+        state.paused = false;
+      }
+    };
+
+    try {
+      Promise.resolve(window.show_12401858())
+        .then(finishReward)
+        .catch(() => {
+          try {
+            return Promise.resolve(window.show_12401858('pop'))
+              .then(finishReward)
+              .catch(restoreAfterFail);
+          } catch {
+            restoreAfterFail();
+          }
+        });
+    } catch {
+      restoreAfterFail();
+    }
+    return;
+  }
+
   state.adCallback = onReward;
   el.adRewardPreview.textContent = rewardLabel;
   el.adProgressFill.style.width = '0%';
@@ -841,6 +922,7 @@ el.btnOpenLevels.addEventListener('click', () => {
   sound.playClick();
   showScreen('levels');
 });
+el.btnShare?.addEventListener('click', openShareUrl);
 el.btnTitleMute.addEventListener('click', toggleMute);
 el.btnHudMute.addEventListener('click', toggleMute);
 el.btnLevelsBack.addEventListener('click', () => {
@@ -911,6 +993,12 @@ el.boardCanvas.addEventListener('pointerdown', (e) => {
 window.addEventListener('resize', resizeBoardCanvas);
 
 // Init
+initTelegramWebApp();
+initMonetagInApp();
+window.addEventListener('load', () => {
+  initTelegramWebApp();
+  initMonetagInApp();
+});
 updateMuteUI();
 showScreen('title');
 requestAnimationFrame(tick);
