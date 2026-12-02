@@ -59,6 +59,19 @@ function openShareUrl() {
   window.open(TELEGRAM_SHARE_URL, '_blank', 'noopener,noreferrer');
 }
 
+function openArcadeLobby() {
+  sound.playClick();
+  const arcadeUrl = 'https://t.me/TapZoneArcadeBot/arcade';
+  try {
+    const tg = window.Telegram?.WebApp;
+    if (tg && typeof tg.openTelegramLink === 'function') {
+      tg.openTelegramLink(arcadeUrl);
+      return;
+    }
+  } catch {}
+  window.open(arcadeUrl, '_blank', 'noopener,noreferrer');
+}
+
 function loadSave() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -111,6 +124,7 @@ const el = {
   btnPlay: document.getElementById('btn-play'),
   btnOpenLevels: document.getElementById('btn-open-levels'),
   btnShare: document.getElementById('btn-share'),
+  btnMoreGames: document.getElementById('btn-more-games'),
   btnTitleMute: document.getElementById('btn-title-mute'),
   btnLevelsBack: document.getElementById('btn-levels-back'),
   lblClearedCount: document.getElementById('lbl-cleared-count'),
@@ -923,6 +937,7 @@ el.btnOpenLevels.addEventListener('click', () => {
   showScreen('levels');
 });
 el.btnShare?.addEventListener('click', openShareUrl);
+el.btnMoreGames?.addEventListener('click', openArcadeLobby);
 el.btnTitleMute.addEventListener('click', toggleMute);
 el.btnHudMute.addEventListener('click', toggleMute);
 el.btnLevelsBack.addEventListener('click', () => {
