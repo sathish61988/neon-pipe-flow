@@ -78,7 +78,7 @@ function loadSave() {
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
-        unlocked: Math.max(1, Math.min(TOTAL_LEVELS, Number(parsed.unlocked) || 1)),
+        unlocked: Math.max(1, Number(parsed.unlocked) || 1),
         stars: parsed.stars && typeof parsed.stars === 'object' ? parsed.stars : {},
         muted: Boolean(parsed.muted),
       };
@@ -210,7 +210,8 @@ function renderLevelSelect() {
   el.lblClearedCount.textContent = String(clearedCount);
   el.levelsGrid.innerHTML = '';
 
-  for (let i = 1; i <= TOTAL_LEVELS; i++) {
+  const totalGridLevels = Math.max(TOTAL_LEVELS, Math.ceil((state.save.unlocked + 5) / 5) * 5);
+  for (let i = 1; i <= totalGridLevels; i++) {
     const cfg = getLevelConfig(i);
     const unlocked = i <= state.save.unlocked;
     const stars = state.save.stars[i] || 0;
@@ -256,7 +257,7 @@ function startLevel(levelNumber) {
 
 function updateHud() {
   if (!state.level) return;
-  el.hudLevel.textContent = `${String(state.levelNum).padStart(2, '0')}/${TOTAL_LEVELS}`;
+  el.hudLevel.textContent = `LV ${String(state.levelNum).padStart(2, '0')}`;
   el.hudTimer.textContent = formatTime(state.timeLeft);
   el.hudTimerBox.classList.toggle('urgent', state.timeLeft <= 10 && !state.won);
   el.hudMoves.textContent = String(state.moves);
@@ -350,7 +351,7 @@ function triggerLevelWin() {
   const stars = ratio >= 0.55 ? 3 : ratio >= 0.25 ? 2 : 1;
   const prevStars = state.save.stars[state.levelNum] || 0;
   state.save.stars[state.levelNum] = Math.max(prevStars, stars);
-  if (state.levelNum >= state.save.unlocked && state.levelNum < TOTAL_LEVELS) {
+  if (state.levelNum >= state.save.unlocked) {
     state.save.unlocked = state.levelNum + 1;
   }
   writeSave(state.save);
@@ -360,7 +361,7 @@ function triggerLevelWin() {
     el.winStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     el.winMoves.textContent = String(state.moves);
     el.winTime.textContent = formatTime(state.timeLeft);
-    el.btnNextLevel.textContent = state.levelNum < TOTAL_LEVELS ? 'NEXT LEVEL →' : 'ALL 30 CLEARED! ★';
+    el.btnNextLevel.textContent = 'NEXT LEVEL →';
     el.modalWin.classList.remove('hidden');
   }, 850);
 }
@@ -901,7 +902,15 @@ function tick(now) {
   state.lastFrameTime = now;
   const nowSec = now / 1000;
 
-  if (state.screen === 'game' && !state.paused && !state.won && !state.timedOut) {
+  if (
+    state.screen === 'game' &&
+    !state.paused &&
+    !state.won &&
+    !state.timedOut &&
+    el.modalAd.classList.contains('hidden') &&
+    el.modalWin.classList.contains('hidden') &&
+    el.modalTimeout.classList.contains('hidden')
+  ) {
     const prevSec = Math.ceil(state.timeLeft);
     state.timeLeft -= dt;
     if (state.timeLeft <= 0) {
@@ -977,7 +986,7 @@ el.btnAdClaim.addEventListener('click', () => {
 
 el.btnNextLevel.addEventListener('click', () => {
   sound.playClick();
-  const next = state.levelNum < TOTAL_LEVELS ? state.levelNum + 1 : 1;
+  const next = state.levelNum + 1;
   startLevel(next);
 });
 el.btnWinReplay.addEventListener('click', () => {

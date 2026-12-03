@@ -109,7 +109,7 @@ function buildRandomPath(size, start, end, rng, minLen) {
 }
 
 export function getLevelConfig(levelNumber) {
-  const lvl = Math.max(1, Math.min(30, levelNumber));
+  const lvl = Math.max(1, Math.floor(Number(levelNumber) || 1));
   let size = 4;
   let timeLimit = 60;
   let blockCount = 0;
@@ -134,12 +134,24 @@ export function getLevelConfig(levelNumber) {
     blockCount = 2 + Math.floor((lvl - 13) / 3);
     sectorName = '6×6 CYBER MATRIX';
     themeColor = '#ff2a85';
-  } else {
+  } else if (lvl <= 30) {
     size = 7;
     timeLimit = 105 - Math.floor((lvl - 21) * 1.5);
     blockCount = 3 + Math.floor((lvl - 21) / 3);
     sectorName = '7×7 OVERDRIVE GRID';
     themeColor = '#a855f7';
+  } else if (lvl <= 45) {
+    size = 8;
+    timeLimit = Math.max(70, 115 - Math.floor((lvl - 31) * 1.5));
+    blockCount = Math.min(8, 4 + Math.floor((lvl - 31) / 3));
+    sectorName = '8×8 HYPER MATRIX';
+    themeColor = '#38bdf8';
+  } else {
+    size = 9;
+    timeLimit = Math.max(85, 130 - Math.floor(((lvl - 46) % 15) * 2));
+    blockCount = Math.min(10, 5 + Math.floor((lvl - 46) / 4));
+    sectorName = '9×9 INFINITE CORE';
+    themeColor = '#f59e0b';
   }
 
   return { lvl, size, timeLimit: Math.round(timeLimit), blockCount, sectorName, themeColor };
