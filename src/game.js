@@ -1015,6 +1015,66 @@ function showLevelTransitionAd(onComplete) {
   finishOnce();
 }
 
+function togglePauseSoundLabel() {
+  const btn = document.getElementById('btnPauseSound');
+  if (btn) btn.textContent = state.save.muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
+}
+
+function pausePipeGame() {
+  if (state.screen !== 'game' || state.paused || state.won || state.timedOut || state.adTransitionBusy) return;
+  if (!el.modalAd.classList.contains('hidden')) return;
+  state.paused = true;
+  el.pipeCanvas?.classList.add('is-board-blurred');
+  togglePauseSoundLabel();
+  document.getElementById('pauseModal')?.classList.remove('hidden');
+}
+
+function resumePipeGame() {
+  state.paused = false;
+  el.pipeCanvas?.classList.remove('is-board-blurred');
+  document.getElementById('pauseModal')?.classList.add('hidden');
+}
+
+document.getElementById('btnPauseGame')?.addEventListener('click', () => {
+  sound.playClick();
+  pausePipeGame();
+});
+document.getElementById('btnPauseResume')?.addEventListener('click', () => {
+  sound.playClick();
+  resumePipeGame();
+});
+document.getElementById('btnPauseRestart')?.addEventListener('click', () => {
+  sound.playClick();
+  resumePipeGame();
+  startLevel(state.levelNum);
+});
+document.getElementById('btnPauseSound')?.addEventListener('click', () => {
+  toggleMute();
+  togglePauseSoundLabel();
+});
+document.getElementById('btnPauseLobby')?.addEventListener('click', () => {
+  sound.playClick();
+  const lobbyUrl = 'https://tapzone-arcade-lobby.vercel.app';
+  if (window.Telegram?.WebApp?.openLink) {
+    try {
+      window.Telegram.WebApp.openLink(lobbyUrl);
+      return;
+    } catch (_) {}
+  }
+  window.location.href = lobbyUrl;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && state.screen === 'game') {
+    if (state.paused) resumePipeGame();
+    else pausePipeGame();
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.screen === 'game') {
+    pausePipeGame();
+  }
+});
+
 el.btnNextLevel.addEventListener('click', () => {
   sound.playClick();
   const next = state.levelNum + 1;

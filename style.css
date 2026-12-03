@@ -828,3 +828,8 @@ body.cg-ads-disabled .ad-tag {
   background: linear-gradient(90deg, var(--cyan), var(--magenta));
   transition: width 0.1s linear;
 }
+
+.is-board-blurred {
+  filter: blur(10px);
+  transition: filter 0.15s ease;
+}

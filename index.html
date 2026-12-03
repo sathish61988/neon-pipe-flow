@@ -82,6 +82,7 @@
           <span class="hud-label">MOVES</span>
           <span id="hud-moves" class="hud-value magenta">0</span>
         </div>
+        <button id="btnPauseGame" class="btn btn-icon" type="button" title="Pause Game" aria-label="Pause Game">⏸</button>
         <button id="btn-hud-mute" class="btn btn-icon" type="button" title="Toggle Sound">🔊</button>
       </header>
 
@@ -154,6 +155,20 @@
             <button id="btn-timeout-retry" class="btn btn-secondary" type="button">Retry Level</button>
             <button id="btn-timeout-levels" class="btn btn-secondary" type="button">Levels</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="pauseModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="modal-card">
+        <div class="modal-eyebrow">SYSTEM STANDBY</div>
+        <h2 id="pause-title" class="modal-title">GAME PAUSED</h2>
+        <div class="modal-actions">
+          <button id="btnPauseResume" class="btn btn-primary btn-lg" type="button">▶️ RESUME</button>
+          <button id="btnPauseRestart" class="btn btn-secondary" type="button">🔄 RESTART</button>
+          <button id="btnPauseSound" class="btn btn-secondary" type="button">🔊 SOUND: ON</button>
+          <button id="btnPauseLobby" class="btn btn-secondary" type="button">🏠 BACK TO LOBBY</button>
         </div>
       </div>
     </div>
