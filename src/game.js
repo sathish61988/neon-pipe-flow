@@ -984,10 +984,41 @@ el.btnAdClaim.addEventListener('click', () => {
   }
 });
 
+function showLevelTransitionAd(onComplete) {
+  if (state.adTransitionBusy) return;
+  state.adTransitionBusy = true;
+  state.paused = true;
+
+  let finished = false;
+  let fallbackTimer = null;
+  const finishOnce = () => {
+    if (finished) return;
+    finished = true;
+    if (fallbackTimer) clearTimeout(fallbackTimer);
+    state.adTransitionBusy = false;
+    state.paused = false;
+    onComplete();
+  };
+
+  fallbackTimer = setTimeout(finishOnce, 5000);
+  if (typeof window.show_12401858 === 'function') {
+    try {
+      Promise.resolve(window.show_12401858())
+        .then(finishOnce)
+        .catch(finishOnce);
+      return;
+    } catch {
+      finishOnce();
+      return;
+    }
+  }
+  finishOnce();
+}
+
 el.btnNextLevel.addEventListener('click', () => {
   sound.playClick();
   const next = state.levelNum + 1;
-  startLevel(next);
+  showLevelTransitionAd(() => startLevel(next));
 });
 el.btnWinReplay.addEventListener('click', () => {
   sound.playClick();
