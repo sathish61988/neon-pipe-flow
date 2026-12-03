@@ -101,6 +101,7 @@ const state = {
   timeLeft: 60,
   moves: 0,
   paused: false,
+  hasMadeFirstMove: false,
   won: false,
   timedOut: false,
   winSurgeTimer: 0,
@@ -245,6 +246,7 @@ function startLevel(levelNumber) {
   state.timeLeft = state.level.timeLimit;
   state.moves = 0;
   state.paused = false;
+  state.hasMadeFirstMove = false;
   state.won = false;
   state.timedOut = false;
   state.winSurgeTimer = 0;
@@ -320,6 +322,7 @@ function handleBoardTap(clientX, clientY) {
     return;
   }
 
+  if (!state.hasMadeFirstMove) state.hasMadeFirstMove = true;
   const prevCount = state.level.flow.energizedCount;
   tile.rot = (tile.rot + 1) % 4;
   tile.pressScale = 0.88;
@@ -904,6 +907,7 @@ function tick(now) {
 
   if (
     state.screen === 'game' &&
+    state.hasMadeFirstMove &&
     !state.paused &&
     !state.won &&
     !state.timedOut &&
