@@ -27,24 +27,8 @@ function initTelegramWebApp() {
 
 let monetagInAppInitialized = false;
 function initMonetagInApp() {
-  if (monetagInAppInitialized) return;
-  try {
-    if (typeof window.show_12401858 === 'function') {
-      monetagInAppInitialized = true;
-      Promise.resolve(
-        window.show_12401858({
-          type: 'inApp',
-          inAppSettings: {
-            frequency: 2,
-            capping: 0.1,
-            interval: 30,
-            timeout: 5,
-            everyPage: false,
-          },
-        })
-      ).catch(() => {});
-    }
-  } catch {}
+  // Disabled mid-gameplay inApp interval ads; Monetag Zone 12401858 runs only on level completion & rewarded hints.
+  monetagInAppInitialized = true;
 }
 
 function openShareUrl() {

@@ -46,8 +46,9 @@ body::before {
 .app-shell {
   position: relative;
   width: 100%;
-  height: 100%;
-  max-width: 440px;
+  min-height: 100dvh;
+  height: 100dvh;
+  max-width: min(98vw, 460px);
   max-height: 900px;
   background: radial-gradient(circle at 50% 20%, #101a38 0%, var(--bg-void) 75%);
   overflow: hidden;
@@ -142,7 +143,10 @@ body::before {
   justify-content: space-between;
   align-items: center;
   text-align: center;
-  padding: 28px 20px 26px;
+  padding: 10px 16px 16px;
+  overflow-y: auto;
+  min-height: 0;
+  gap: 8px;
 }
 
 .title-hero {
@@ -612,7 +616,7 @@ body.cg-ads-disabled .ad-tag {
 }
 
 .board-frame {
-  width: 100%;
+  width: min(95vw, 420px, calc(100dvh - 235px));
   aspect-ratio: 1 / 1;
   max-height: 100%;
   max-width: 100%;
