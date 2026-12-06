@@ -354,58 +354,91 @@ function triggerTimeOut() {
   el.modalTimeout.classList.remove('hidden');
 }
 
-// Rewarded Ad Flow (Monetag Zone 12401858 with pop fallback + local simulation fallback)
+// AdsGram Rewarded Ad Flow
+const ADSGRAM_BLOCK_ID = '63871';
+
+function getAdsgramBlockId() {
+  try {
+    const qBlock = new URLSearchParams(window.location.search).get('blockId');
+    if (qBlock && qBlock.trim()) return String(qBlock.trim());
+  } catch {}
+  return String(ADSGRAM_BLOCK_ID);
+}
+
+let adToastTimer = null;
+function showAdToast(msg) {
+  let toast = document.getElementById('ad-status-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'ad-status-toast';
+    toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.95);color:#f8fafc;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;z-index:9999;border:1px solid rgba(56,189,248,0.45);box-shadow:0 8px 24px rgba(0,0,0,0.45);pointer-events:none;transition:opacity 0.2s;';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.opacity = '1';
+  if (adToastTimer) clearTimeout(adToastTimer);
+  adToastTimer = setTimeout(() => {
+    toast.style.opacity = '0';
+  }, 2600);
+}
+
+function showRewardedAd(onReward, onError) {
+  const initData = window.Telegram?.WebApp?.initData;
+  if (!initData || typeof initData !== 'string' || !initData.trim()) {
+    showAdToast('Ads are only available inside Telegram.');
+    if (typeof onError === 'function') onError(new Error('missing_init_data'));
+    return Promise.resolve(false);
+  }
+  if (!window.Adsgram || typeof window.Adsgram.init !== 'function') {
+    showAdToast('Ads are currently unavailable. Try again in a moment.');
+    if (typeof onError === 'function') onError(new Error('adsgram_unavailable'));
+    return Promise.resolve(false);
+  }
+  try {
+    const controller = window.Adsgram.init({ blockId: getAdsgramBlockId() });
+    if (!controller || typeof controller.show !== 'function') {
+      throw new Error('adsgram_controller_invalid');
+    }
+    return Promise.resolve(controller.show())
+      .then((result) => {
+        if (result && result.done === false) {
+          if (typeof onError === 'function') onError(new Error('ad_skipped'));
+          return false;
+        }
+        if (typeof onReward === 'function') onReward(result);
+        return true;
+      })
+      .catch((err) => {
+        console.error(err);
+        const msg = err?.description
+          ? `⏳ ${err.description}`
+          : 'Ads are currently unavailable. Try again in a moment.';
+        showAdToast(msg);
+        if (typeof onError === 'function') onError(err);
+        return false;
+      });
+  } catch (err) {
+    console.error(err);
+    showAdToast('Ads are currently unavailable. Try again in a moment.');
+    if (typeof onError === 'function') onError(err);
+    return Promise.resolve(false);
+  }
+}
+
 function runRewardedAd(rewardLabel, onReward) {
   state.paused = true;
-
-  const adController = window.Adsgram ? window.Adsgram.init({ blockId: "63871" }) : null;
-  if (adController) {
-    const finishReward = () => {
+  showRewardedAd(
+    () => {
       state.paused = false;
       sound.playAdReward();
       onReward();
-    };
-    const restoreAfterFail = () => {
+    },
+    () => {
       if (!state.timedOut && !state.won) {
         state.paused = false;
       }
-    };
-
-    try {
-      adController.show()
-        .then(finishReward)
-        .catch(restoreAfterFail);
-    } catch {
-      restoreAfterFail();
     }
-    return;
-  }
-
-  state.adCallback = onReward;
-  el.adRewardPreview.textContent = rewardLabel;
-  el.adProgressFill.style.width = '0%';
-  el.btnAdClaim.disabled = true;
-  el.btnAdClaim.textContent = 'WATCHING AD...';
-  el.modalAd.classList.remove('hidden');
-
-  const durationMs = 2400;
-  const started = performance.now();
-  clearInterval(state.adTimerId);
-
-  state.adTimerId = setInterval(() => {
-    const elapsed = performance.now() - started;
-    const pct = Math.min(100, (elapsed / durationMs) * 100);
-    el.adProgressFill.style.width = `${pct}%`;
-    const rem = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
-    el.adCountdown.textContent = rem > 0 ? `${rem}s` : 'READY';
-
-    if (elapsed >= durationMs) {
-      clearInterval(state.adTimerId);
-      el.btnAdClaim.disabled = false;
-      el.btnAdClaim.textContent = 'CLAIM REWARD ✓';
-      sound.playAdReward();
-    }
-  }, 50);
+  );
 }
 
 function applyHintReward() {
@@ -975,19 +1008,22 @@ function showLevelTransitionAd(onComplete) {
     onComplete();
   };
 
+  const initData = window.Telegram?.WebApp?.initData;
+  if (!initData || typeof initData !== 'string' || !initData.trim() || !window.Adsgram || typeof window.Adsgram.init !== 'function') {
+    finishOnce();
+    return;
+  }
+
   fallbackTimer = setTimeout(finishOnce, 5000);
-  const adController = window.Adsgram ? window.Adsgram.init({ blockId: "63871" }) : null;
-  if (adController) {
-    try {
+  try {
+    const adController = window.Adsgram.init({ blockId: getAdsgramBlockId() });
+    if (adController && typeof adController.show === 'function') {
       adController.show()
         .then(finishOnce)
         .catch(finishOnce);
       return;
-    } catch {
-      finishOnce();
-      return;
     }
-  }
+  } catch {}
   finishOnce();
 }
 
