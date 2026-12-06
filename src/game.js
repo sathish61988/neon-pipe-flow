@@ -25,12 +25,6 @@ function initTelegramWebApp() {
   } catch {}
 }
 
-let monetagInAppInitialized = false;
-function initMonetagInApp() {
-  // Disabled mid-gameplay inApp interval ads; Monetag Zone 12401858 runs only on level completion & rewarded hints.
-  monetagInAppInitialized = true;
-}
-
 function openShareUrl() {
   sound.playClick();
   try {
@@ -364,7 +358,8 @@ function triggerTimeOut() {
 function runRewardedAd(rewardLabel, onReward) {
   state.paused = true;
 
-  if (typeof window.show_12401858 === 'function') {
+  const adController = window.Adsgram ? window.Adsgram.init({ blockId: "63871" }) : null;
+  if (adController) {
     const finishReward = () => {
       state.paused = false;
       sound.playAdReward();
@@ -377,17 +372,9 @@ function runRewardedAd(rewardLabel, onReward) {
     };
 
     try {
-      Promise.resolve(window.show_12401858())
+      adController.show()
         .then(finishReward)
-        .catch(() => {
-          try {
-            return Promise.resolve(window.show_12401858('pop'))
-              .then(finishReward)
-              .catch(restoreAfterFail);
-          } catch {
-            restoreAfterFail();
-          }
-        });
+        .catch(restoreAfterFail);
     } catch {
       restoreAfterFail();
     }
@@ -989,9 +976,10 @@ function showLevelTransitionAd(onComplete) {
   };
 
   fallbackTimer = setTimeout(finishOnce, 5000);
-  if (typeof window.show_12401858 === 'function') {
+  const adController = window.Adsgram ? window.Adsgram.init({ blockId: "63871" }) : null;
+  if (adController) {
     try {
-      Promise.resolve(window.show_12401858())
+      adController.show()
         .then(finishOnce)
         .catch(finishOnce);
       return;
@@ -1097,10 +1085,8 @@ window.addEventListener('resize', resizeBoardCanvas);
 
 // Init
 initTelegramWebApp();
-initMonetagInApp();
 window.addEventListener('load', () => {
   initTelegramWebApp();
-  initMonetagInApp();
 });
 updateMuteUI();
 showScreen('title');
