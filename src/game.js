@@ -35,11 +35,17 @@ function getPlayerUid() {
     const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
     if (tgId) return String(tgId);
     const q = new URLSearchParams(window.location.search).get('uid');
-    if (q && q.trim()) return q.trim();
-    const ls = localStorage.getItem('tz_verified_uid');
-    if (ls && ls.trim()) return ls.trim();
+    if (q && q.trim() && q.trim() !== 'guest_browser') {
+      try { localStorage.setItem('tz_uid', q.trim()); } catch (_) {}
+      return q.trim();
+    }
+    const ls = localStorage.getItem('tz_verified_uid') || localStorage.getItem('tz_uid');
+    if (ls && ls.trim() && ls.trim() !== 'guest_browser') return ls.trim();
+    const generated = 'web_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('tz_uid', generated);
+    return generated;
   } catch (_) {}
-  return '';
+  return 'web_' + Math.random().toString(36).slice(2, 10);
 }
 function reportLiveWinner(gameTitle, rewardText, eventKey) {
   try {
