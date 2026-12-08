@@ -9,6 +9,59 @@ import {
 
 const STORAGE_KEY = 'neon_pipe_flow_save_v1';
 const TOTAL_LEVELS = 30;
+const WINNERS_RTDB_URL = 'https://tapzone-arcade-default-rtdb.asia-southeast1.firebasedatabase.app/winners.json';
+const _reportedWinKeys = new Set();
+function getPlayerDisplayName() {
+  try {
+    const q = new URLSearchParams(window.location.search).get('uname');
+    if (q && q.trim()) {
+      const clean = q.trim().slice(0, 24);
+      try { localStorage.setItem('tz_verified_name', clean); } catch (_) {}
+      return clean;
+    }
+  } catch (_) {}
+  try {
+    const tgFirst = window.Telegram?.WebApp?.initDataUnsafe?.user?.first_name;
+    if (tgFirst && String(tgFirst).trim()) return String(tgFirst).trim().slice(0, 24);
+  } catch (_) {}
+  try {
+    const lsName = localStorage.getItem('tz_verified_name');
+    if (lsName && lsName.trim() && lsName.trim() !== 'Explorer') return lsName.trim().slice(0, 24);
+  } catch (_) {}
+  return 'Player';
+}
+function getPlayerUid() {
+  try {
+    const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
+    if (tgId) return String(tgId);
+    const q = new URLSearchParams(window.location.search).get('uid');
+    if (q && q.trim()) return q.trim();
+    const ls = localStorage.getItem('tz_verified_uid');
+    if (ls && ls.trim()) return ls.trim();
+  } catch (_) {}
+  return '';
+}
+function reportLiveWinner(gameTitle, rewardText, eventKey) {
+  try {
+    if (!rewardText) return;
+    if (eventKey) {
+      if (_reportedWinKeys.has(eventKey)) return;
+      _reportedWinKeys.add(eventKey);
+    }
+    fetch(WINNERS_RTDB_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: getPlayerDisplayName(),
+        game: gameTitle,
+        reward: String(rewardText).trim(),
+        uid: getPlayerUid(),
+        ts: Date.now(),
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch (_) {}
+}
 const TELEGRAM_SHARE_URL =
   'https://t.me/share/url?url=' +
   encodeURIComponent('https://t.me/TapZoneArcadeBot/neonpipe') +
@@ -323,7 +376,9 @@ function handleBoardTap(clientX, clientY) {
 }
 
 function triggerLevelWin() {
+  if (state.won) return;
   state.won = true;
+  reportLiveWinner('Neon Pipe Flow', `Level ${state.levelNum} Clear`, `npf_lv_${state.levelNum}_${state.moves}`);
   state.winSurgeTimer = 1.1;
   sound.playSurgeWin();
   spawnSparks(state.level.outlet[0], state.level.outlet[1], '#00ff9d', 28);
